@@ -191,7 +191,7 @@ int vnodeGetTableCfg(SVnode *pVnode, SRpcMsg *pMsg, bool direct) {
     code = TSDB_CODE_VND_HASH_MISMATCH;
     goto _exit;
   } else if (mer1.me.type == TSDB_CHILD_TABLE) {
-    metaReaderDoInit(&mer2, pVnode->pMeta, META_READER_LOCK);
+    metaReaderDoInit(&mer2, pVnode->pMeta, META_READER_NOLOCK);
     if (metaReaderGetTableEntryByUid(&mer2, mer1.me.ctbEntry.suid) < 0) goto _exit;
 
     strcpy(cfgRsp.stbName, mer2.me.name);
@@ -214,7 +214,10 @@ int vnodeGetTableCfg(SVnode *pVnode, SRpcMsg *pMsg, bool direct) {
       cfgRsp.pComment = taosStrdup(mer1.me.ntbEntry.comment);
     }
   } else {
-    ASSERT(0);
+    code = TSDB_CODE_TDB_INVALID_TABLE_TYPE;
+    vError("vgId:%d, get table %s cfg failed, invalid table type:%d", TD_VID(pVnode), cfgReq.tbName,
+           (int32_t)mer1.me.type);
+    goto _exit;
   }
 
   cfgRsp.numOfTags = schemaTag.nCols;
